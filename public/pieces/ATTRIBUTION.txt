@@ -1,0 +1,21 @@
+# Chess pieces
+
+Author: Cburnett (https://commons.wikimedia.org/wiki/User:Cburnett).
+Source: Wikimedia Commons, standard transparent SVG chess pieces.
+License selected: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0).
+License: https://creativecommons.org/licenses/by-sa/3.0/
+SVG files are redistributed unmodified. CSS only changes their displayed size.
+See each file page for full history and contributor credits.
+
+- Chess_bdt45.svg: https://commons.wikimedia.org/wiki/File:Chess_bdt45.svg
+- Chess_blt45.svg: https://commons.wikimedia.org/wiki/File:Chess_blt45.svg
+- Chess_kdt45.svg: https://commons.wikimedia.org/wiki/File:Chess_kdt45.svg
+- Chess_klt45.svg: https://commons.wikimedia.org/wiki/File:Chess_klt45.svg
+- Chess_ndt45.svg: https://commons.wikimedia.org/wiki/File:Chess_ndt45.svg
+- Chess_nlt45.svg: https://commons.wikimedia.org/wiki/File:Chess_nlt45.svg
+- Chess_pdt45.svg: https://commons.wikimedia.org/wiki/File:Chess_pdt45.svg
+- Chess_plt45.svg: https://commons.wikimedia.org/wiki/File:Chess_plt45.svg
+- Chess_qdt45.svg: https://commons.wikimedia.org/wiki/File:Chess_qdt45.svg
+- Chess_qlt45.svg: https://commons.wikimedia.org/wiki/File:Chess_qlt45.svg
+- Chess_rdt45.svg: https://commons.wikimedia.org/wiki/File:Chess_rdt45.svg
+- Chess_rlt45.svg: https://commons.wikimedia.org/wiki/File:Chess_rlt45.svg

@@ -1,0 +1,65 @@
+:root { color-scheme: light; }
+.topbar-actions { display:flex; align-items:center; gap:22px; }
+.theme-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:38px; min-width:88px; }
+.theme-toggle>span:first-child { font-size:19px; line-height:1; }
+
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --page:#171d1b;
+  --surface:#222b26;
+  --raised:#2b352e;
+  --hover:#354332;
+  --active:#3b5035;
+  --border:#46513f;
+  --text:#e7ebdf;
+  --muted:#b3bfaa;
+  --accent:#c2d8a4;
+  color:var(--text);
+  background:var(--page);
+}
+[data-theme=dark] :is(button,input,select) { color:var(--text); border-color:var(--border); }
+[data-theme=dark] button { background:var(--raised); }
+[data-theme=dark] button:hover:not(:disabled) { background:var(--hover); }
+[data-theme=dark] :is(input:not([type=range]):not([type=checkbox]),select) { background:var(--page); color:var(--text); border-color:var(--border); }
+[data-theme=dark] input::placeholder { color:var(--muted); opacity:1; }
+[data-theme=dark] :is(button,a,input,select):focus-visible { outline:3px solid #e2b767; outline-offset:2px; }
+[data-theme=dark] .topbar { background:#1d2520; border-color:var(--border); }
+[data-theme=dark] .brand { color:var(--accent); }
+[data-theme=dark] :is(.panel,.opening-card,.modal,.context-menu) { background:var(--surface); border-color:var(--border); }
+[data-theme=dark] :is(.dashboard,.dashboard-explorer-entry) { background:#1e2821; border-color:var(--border); }
+[data-theme=dark] :is(.version,.backup,footer,.line-row,.color-badge,.move-tree .move-tree,.matching-games article,.explorer-moves th,.explorer-moves td,.comparison-footnote) { border-color:var(--border); }
+[data-theme=dark] :is(.local,.eyebrow,.subheading,.version,.label,.section-title,.line small,.muted,.empty p,.board-tip,.board-toolbar>span,.stats span,footer,.context-menu p,.tree-select small,.tree-toggle,.tree-more,.move-number,.dashboard-intro p:last-child,.collection-counts,.opening-search>span,.color-filter button,.color-badge,.opening-card-meta p,.opening-notation,.opening-card-actions button span,.new-opening>span:last-child,.dashboard-backup p,.dashboard-status,.dashboard-empty,.no-openings,.back-dashboard,.training-result .result-label,.training-result .result-explanation,.dashboard-explorer-entry p,.explorer-page label,.import-message,.results-legend,.explorer-moves th,.matching-games a,.book-scope,.comparison-footnote,.book-connect p,.book-connected,.book-connected button,.continuation-modes button) { color:var(--muted); }
+[data-theme=dark] :is(.collection-counts strong,.result-count strong,.comparison-explanation strong,.empty-knight,.explorer-entry-icon,.back-dashboard:hover:not(:disabled)) { color:var(--accent); }
+[data-theme=dark] :is(.count,.pill,.new-opening-plus,.board-toolbar,.color-filter,.continuation-modes,.move-list,.root-node,.training-cover,.training-result,.feedback,.book-connect) { background:var(--raised); color:var(--muted); border-color:var(--border); }
+[data-theme=dark] :is(.color-filter button[aria-pressed=true],.continuation-modes button[aria-pressed=true],.chapter.active,.line-row.chosen,.tree-node:hover,.active-node,.move-list button.current-move) { background:var(--active); color:var(--accent); border-color:var(--border); }
+[data-theme=dark] :is(.icon,.text-button,.tree-toggle,.tree-more,.tree-select,.line,.chapter,.context-menu button,.move-list button,.board-toolbar button,.back-dashboard,.continuation-modes button,.color-filter button,.book-connected button) { background:transparent; }
+[data-theme=dark] :is(.icon,.text-button,.tree-toggle,.tree-more,.tree-select,.line,.chapter,.context-menu button,.move-list button,.board-toolbar button,.back-dashboard,.continuation-modes button,.color-filter button,.book-connected button):hover:not(:disabled) { background:var(--hover); }
+[data-theme=dark] :is(.color-filter button[aria-pressed=true],.continuation-modes button[aria-pressed=true],.move-list button.current-move) { background:var(--active); color:var(--accent); }
+[data-theme=dark] .primary { background:#bed39d; border-color:#bed39d; color:#1c2d1d; }
+[data-theme=dark] .primary:hover:not(:disabled) { background:#cee2b1; }
+[data-theme=dark] .new-opening { background:transparent; border-color:#718565; }
+[data-theme=dark] .new-opening:hover:not(:disabled) { background:var(--hover); }
+[data-theme=dark] .new-opening-plus { color:var(--accent); }
+[data-theme=dark] .training-result { background:#2a3928; }
+[data-theme=dark] .result-count { color:var(--muted); }
+[data-theme=dark] .feedback { border-left-color:#9ab97e; }
+[data-theme=dark] .delete { color:#e3a993; }
+[data-theme=dark] :is(.import-error,.book-error) { background:#3e3026; color:#efc58d; }
+[data-theme=dark] .book-connect p[role=status] { color:#efc58d; }
+[data-theme=dark] .added-variation { color:var(--accent); }
+[data-theme=dark] .game-result.win { background:#33492d; color:#c3dca7; }
+[data-theme=dark] .game-result.loss { background:#49342d; color:#eabda5; }
+[data-theme=dark] .game-result.draw { background:#383e32; color:#d0d5c4; }
+[data-theme=dark] .results-bar { background:var(--raised); }
+[data-theme=dark] .reference-caption { color:#e6bf7c; }
+[data-theme=dark] .reference-marker { border-top-color:#e6bf7c; }
+[data-theme=dark] .board { border-color:#52694b; box-shadow:0 12px 26px #0003; }
+[data-theme=dark] .board-toolbar .rotate-board { border-right-color:var(--border); }
+[data-theme=dark] .sound-controls input { accent-color:#bdd49d; }
+[data-theme=dark] .modal-backdrop { background:#080e0bcc; }
+/* Board squares, pieces, hint/error highlights and result colors retain their chess semantics. */
+@media(max-width:700px) {
+  .topbar-actions { gap:12px; }
+  .theme-toggle { min-width:38px; padding:7px 9px; }
+  .theme-toggle>span:last-child { display:none; }
+}
