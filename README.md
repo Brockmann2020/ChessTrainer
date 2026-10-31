@@ -82,6 +82,10 @@ Hell/Dunkel einschließlich Neuladen, Dashboard, Eröffnungseditor, Erstellungsd
 
 ## Prüfen
 
+Brettmarkierungen in Editor, Explorer und Training: Rechtsklick markiert ein Feld rot; Ziehen mit der rechten Maustaste setzt einen Pfeil. Erneutes Zeichnen derselben Markierung entfernt sie. Springer-Pfeile und entsprechende Trainingshinweise verlaufen rechtwinklig, mit der längeren Strecke zuerst. Linksklick oder Stellungswechsel löschen eigene Markierungen; sie werden nicht gespeichert.
+
+Varianten entfernen: Rechtsklick oder ⋮ am Baumknoten bzw. Rechtsklick in der Zugliste → „Ab diesem Zug löschen“. Nach Bestätigung werden der gewählte Zug und seine Fortsetzungen im Entwurf entfernt. „Änderungen speichern“ übernimmt das Ergebnis, „Änderungen verwerfen“ stellt den gespeicherten Baum wieder her. Das Kontextmenü der Anfangsstellung kann den ganzen Variantenbaum leeren.
+
 ```powershell
 npm.cmd test
 npm.cmd run build

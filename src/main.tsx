@@ -5,6 +5,7 @@ import { describe, emptyLibrary, exampleLibrary, id, nextMoves, play, position, 
 import { loadLibrary, saveLibrary } from './storage';
 import './style.css';
 import { ThemeToggle } from './ThemeToggle';
+import { removeBranch } from './tree';
 import { Board } from './Board';
 import { sound, moveSound } from './sound';
 import { freshGuidance, afterMistake, moreGuidance, freshResults, finishRound, failedLines, type Results, type Guidance } from './training';
@@ -146,6 +147,19 @@ function App() {
     setDraft({...structuredClone(opening),name});
     setNotice('Name geändert. Bitte Änderungen speichern.');
   }
+  async function deleteBranch(moves:string[]) {
+    setMenu(null);if(!opening||session)return;
+    const node=moves.length?nodeAt(opening,moves):undefined;
+    if(moves.length&&!node)return;
+    const label=moves.length?(node?.name??moveLabel(moves)):'Alle Varianten';
+    const count=treeLines(opening,moves).length;
+    if(await request(`„${label}“ löschen?\n${moves.length?'Dieser Zug und alle Fortsetzungen werden entfernt.':'Der gesamte Variantenbaum dieser Eröffnung wird geleert.'}\nBetroffene Trainingsvarianten: ${count}. Änderungen werden erst beim Speichern übernommen.`,'',false,'Zweig löschen')===null)return;
+    const updated=structuredClone(opening);if(!removeBranch(updated,moves))return;
+    const kept:string[]=[];
+    for(const move of path){if(!nodeAt(updated,[...kept,move]))break;kept.push(move);}
+    setDraft(updated);setPath(kept);setCursor(Math.min(cursor,kept.length));setSelected(null);setErrorSquare(null);
+    setNotice('Zweig entfernt. Änderungen speichern oder verwerfen.');
+  }
   async function saveOpening() {
     if(!draft)return;const next=structuredClone(library);const index=next.openings.findIndex(o=>o.id===draft.id);
     if(index<0)return;next.openings[index]=draft;if(await commit(next))setDraft(null);
@@ -221,7 +235,7 @@ function App() {
       </>}
       <div className="backup"><p className="label">DEINE DATEN BLEIBEN HIER</p><p className="small muted">Im Browser gespeichert. Exportiere regelmäßig eine Sicherung.</p>{backupControls}</div>
       </aside>
-      <Board chess={chess} flipped={flipped} setFlipped={setFlipped} selected={selected} setSelected={setSelected} locked={!ready||busy||failed||!!dialog||!opening||!!(session&&(!isUserTurn||session.roundDone||done))} path={path} cursor={cursor} onMove={move} onNavigate={navigate} training={!!session} errorSquare={errorSquare} hintMove={hintMove} hintLevel={session?.guidance.level??0} onInvalid={illegalMove}/>
+      <Board key={opening?.id} chess={chess} flipped={flipped} setFlipped={setFlipped} selected={selected} setSelected={setSelected} locked={!ready||busy||failed||!!dialog||!opening||!!(session&&(!isUserTurn||session.roundDone||done))} path={path} cursor={cursor} onMove={move} onNavigate={navigate} training={!!session} errorSquare={errorSquare} hintMove={hintMove} hintLevel={session?.guidance.level??0} onInvalid={illegalMove}/>
       <section className="inspector panel"><div className="panel-title"><h2>{session?'Dein Training':'Am Brett'}</h2><span className="pill">{session?'Drill':'Editor'}</span></div>
       <h3>{session?(done?'Training abgeschlossen':session.roundDone?'Variante geschafft':'Erinnerst du dich?'):(currentNode?.name??(cursor?moveLabel(path.slice(0,cursor)):opening?.name??'Neue Eröffnung'))}</h3><p className="muted small">{session?(done?'Hier siehst du das Ergebnis dieses Durchlaufs.':'Spiele die Züge aus deiner Auswahl. Andere Fortsetzungen zählen hier als Fehler.'):'Jeder Zug kann eine neue Fortsetzung haben. Wähle eine Stellung im Baum oder per Rechtsklick auf einen Zug.'}</p>
       <div className="move-list" aria-label="Zugfolge">{san.length===0?<p className="muted small">Die Zugfolge beginnt mit deinem ersten Zug.</p>:san.map((s,i)=><React.Fragment key={i}>{i%2===0&&<span className="move-number">{Math.floor(i/2)+1}.</span>}<button disabled={!!session} onContextMenu={e=>!session&&context(e,path.slice(0,i+1))} className={cursor===i+1?'current-move':''} onClick={()=>{setCursor(i+1);setSelected(null);}}>{s}</button></React.Fragment>)}</div>
@@ -237,7 +251,7 @@ function App() {
     </fieldset>
     {failed&&<p role="alert">Der lokale Speicher ist nicht verfügbar. Es werden keine Daten überschrieben.</p>}
     <footer>Für deine nächste Partie. <a className="asset-credit" href="/pieces/ATTRIBUTION.txt" target="_blank" rel="noreferrer">Figuren: Cburnett · Wikimedia · CC BY-SA 3.0</a><span>Keine Cloud. Kein Konto. Dein Repertoire.</span></footer></main>
-    {menu&&<div className="context-backdrop" onClick={()=>setMenu(null)} onContextMenu={e=>{e.preventDefault();setMenu(null);}}><div role="menu" className="context-menu" style={{left:menu.x,top:menu.y}} onClick={e=>e.stopPropagation()}><p>{menu.path.length?moveLabel(menu.path):'Anfangsstellung'}</p><button role="menuitem" onClick={()=>branch(menu.path)}>＋ Neue Subvariante</button>{menu.path.length>0&&<><button role="menuitem" onClick={()=>branch(menu.path.slice(0,-1))}>Alternative zu diesem Zug</button><button role="menuitem" onClick={()=>nameBranch(menu.path)}>Verzweigung benennen</button></>}</div></div>}
+    {menu&&<div className="context-backdrop" onClick={()=>setMenu(null)} onContextMenu={e=>{e.preventDefault();setMenu(null);}}><div role="menu" className="context-menu" style={{left:menu.x,top:menu.y}} onClick={e=>e.stopPropagation()}><p>{menu.path.length?moveLabel(menu.path):'Anfangsstellung'}</p><button role="menuitem" onClick={()=>branch(menu.path)}>＋ Neue Subvariante</button>{menu.path.length>0&&<><button role="menuitem" onClick={()=>branch(menu.path.slice(0,-1))}>Alternative zu diesem Zug</button><button role="menuitem" onClick={()=>nameBranch(menu.path)}>Verzweigung benennen</button></>}<button role="menuitem" className="delete" onClick={()=>deleteBranch(menu.path)}>{menu.path.length?'Ab diesem Zug löschen':'Alle Varianten löschen'}</button></div></div>}
     {dialog&&<div className="modal-backdrop"><form className="modal" role="dialog" aria-modal="true" aria-label={dialog.label} onSubmit={e=>{e.preventDefault();if(!dialog.text||dialogValue.trim()||dialog.label==='Name der Verzweigung (leer = Zugnotation)')answer(dialog.text?dialogValue:'yes');}}><h2>{dialog.label}</h2>{dialog.text&&<input aria-label="Name" autoFocus maxLength={120} value={dialogValue} onChange={e=>setDialogValue(e.target.value)}/>}<div className="button-row"><button type="button" autoFocus={!!dialog.confirmLabel} onClick={()=>answer(null)}>Abbrechen</button>{dialog.label==='Trainingsfarbe wählen'&&<><button type="button" onClick={()=>answer('w')}>Weiß</button><button type="button" onClick={()=>answer('b')}>Schwarz</button></>}<button hidden={dialog.label==='Trainingsfarbe wählen'} autoFocus={!dialog.text&&!dialog.confirmLabel} className={dialog.confirmLabel?'danger-confirm':'primary'} type="submit">{dialog.confirmLabel??(dialog.text?'Speichern':'OK')}</button></div></form></div>}
   </>;
 }

@@ -35,6 +35,14 @@ export function treeLines(opening:Opening, under:string[]=[]) {
   }
   walk(opening.children,[]);return result;
 }
+/** Remove the selected move and its descendants while retaining shared ancestors. */
+export function removeBranch(opening:Opening,path:string[]) {
+  if(!path.length){opening.children=[];return true;}
+  const children=path.length===1?opening.children:nodeAt(opening,path.slice(0,-1))?.children;
+  const index=children?.findIndex(node=>node.move===path.at(-1));
+  if(!children||index===undefined||index<0)return false;
+  children.splice(index,1);return true;
+}
 export function migrate(value:unknown):Library {
   const legacy=validateLegacy(value);
   return {version:2,openings:legacy.repertoires.flatMap(rep=>rep.chapters.length?rep.chapters.map(c=>{

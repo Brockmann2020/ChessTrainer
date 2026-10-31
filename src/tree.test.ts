@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPath, nodeAt, treeLines, validateLibrary, type Opening } from './tree';
+import { addPath, removeBranch, nodeAt, treeLines, validateLibrary, type Opening } from './tree';
 const opening=():Opening=>({id:'o',name:'Italienisch',color:'w',children:[]});
 describe('Gespeicherter Variantenbaum',()=>{
   it('teilt gemeinsame Zuganfänge und erhält beide Fortsetzungen',()=>{
@@ -25,5 +25,22 @@ describe('Gespeicherter Variantenbaum',()=>{
   it('bietet in einer schwarzen Eröffnung erst Linien mit eigenem Zug an',()=>{
     const o=opening();o.color='b';addPath(o,['e2e4'],undefined,false);expect(treeLines(o)).toHaveLength(0);
     addPath(o,['e2e4','c7c5'],undefined,false);expect(treeLines(o)).toHaveLength(1);
+  });
+});
+
+
+describe('Zweige löschen',()=>{
+  it('entfernt alle ausgewählten Fortsetzungen und erhält gemeinsame Anfänge und Geschwister',()=>{
+    const o=opening();addPath(o,['e2e4','e7e5','g1f3']);addPath(o,['e2e4','e7e5','f1c4']);addPath(o,['e2e4','c7c5']);
+    const common=nodeAt(o,['e2e4'])!,sibling=nodeAt(o,['e2e4','c7c5'])!;common.name='Königsbauer';
+    expect(removeBranch(o,['e2e4','e7e5'])).toBe(true);
+    expect(nodeAt(o,['e2e4'])).toBe(common);expect(nodeAt(o,['e2e4','c7c5'])).toBe(sibling);
+    expect(treeLines(o).map(l=>l.moves)).toEqual([['e2e4','c7c5']]);
+    expect(validateLibrary({version:2,openings:[o]}).openings[0]).toEqual(o);
+  });
+  it('lässt bei ungültigem Pfad den Baum unverändert und kann alle Varianten leeren',()=>{
+    const o=opening();addPath(o,['e2e4','e7e5']);const before=structuredClone(o);
+    expect(removeBranch(o,['d2d4'])).toBe(false);expect(o).toEqual(before);
+    removeBranch(o,[]);expect(o.children).toEqual([]);expect(o.name).toBe(before.name);expect(treeLines(o)).toEqual([]);
   });
 });
