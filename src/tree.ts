@@ -2,13 +2,13 @@ import { type Color } from 'chess.js';
 import { id, position, play, validateLibrary as validateLegacy, exampleLibrary as legacyExampleLibrary } from './domain';
 export { id, position, play, describe, prefix, nextMoves, finishedLines, type Line } from './domain';
 export type MoveNode = { id: string; move: string; name?: string; terminal?: boolean; children: MoveNode[] };
-export type Opening = { id: string; name: string; color: Color; children: MoveNode[] };
+export type Opening = { id: string; name: string; color: Color; children: MoveNode[]; trainingRoot?:string[] };
 export type Library = { version: 2; openings: Opening[] };
 export const emptyLibrary = (): Library => ({version:2,openings:[]});
 
 export function copyOpening(source:Opening,name:string):Opening {
   function copyNodes(nodes:MoveNode[]):MoveNode[]{return nodes.map(node=>({...node,id:id(),children:copyNodes(node.children)}));}
-  return {...source,id:id(),name,children:copyNodes(source.children)};
+  return {...source,id:id(),name,children:copyNodes(source.children),...(source.trainingRoot?{trainingRoot:[...source.trainingRoot]}:{})};
 }
 
 /** Merge a path without duplicating its common prefix or replacing other branches. */
@@ -74,7 +74,9 @@ export function validateLibrary(value:unknown):Library {
     }
   }
   obj(value);if(value.version!==2||!Array.isArray(value.openings)||value.openings.length>1000)throw Error('Unbekanntes Sicherungsformat.');
-  for(const opening of value.openings){obj(opening);key(opening.id);name(opening.name);if(opening.color!=='w'&&opening.color!=='b')throw Error('Ungültige Trainingsfarbe.');nodes(opening.children,[]);}
+  for(const opening of value.openings){obj(opening);key(opening.id);name(opening.name);if(opening.color!=='w'&&opening.color!=='b')throw Error('Ungültige Trainingsfarbe.');nodes(opening.children,[]);
+    if(opening.trainingRoot!==undefined){if(!Array.isArray(opening.trainingRoot)||opening.trainingRoot.length>400||!opening.trainingRoot.every(m=>typeof m==='string'))throw Error('Ungültige Trainingsstellung.');position(opening.trainingRoot);if(opening.trainingRoot.length&&!nodeAt(opening as unknown as Opening,opening.trainingRoot))throw Error('Trainingsstellung fehlt im Variantenbaum.');}
+  }
   return structuredClone(value) as Library;
 }
 export function exampleLibrary(){return migrate(legacyExampleLibrary());}

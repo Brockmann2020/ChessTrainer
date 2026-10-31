@@ -77,7 +77,7 @@ export function queryIndex(index:ReturnType<typeof buildIndex>,fen:string):Explo
   const node=index.get(positionKey(fen));
   return node?{...node,moves:[...node.moves.values()].sort((a,b)=>b.count-a.count||a.san.localeCompare(b.san))}:emptyNode();
 }
-export type VariationTarget={openingId:string}|{name:string;color:Color};
+export type VariationTarget={openingId:string}|{name:string;color:Color;trainingRoot?:string[]};
 export function includeVariation(library:Library,moves:string[],target:VariationTarget,label=''){
   if(!moves.length)throw Error('Spiele zuerst eine Zugfolge am Brett.');
   position(moves);const next=structuredClone(library);
@@ -85,7 +85,8 @@ export function includeVariation(library:Library,moves:string[],target:Variation
   if('openingId' in target)opening=next.openings.find(o=>o.id===target.openingId);
   else{
     const name=target.name.trim();if(!name||name.length>120)throw Error('Bitte einen Eröffnungsnamen mit höchstens 120 Zeichen angeben.');
-    opening={id:id(),name,color:target.color,children:[]};next.openings.push(opening);
+    if(target.trainingRoot&&(!Array.isArray(target.trainingRoot)||target.trainingRoot.length>=moves.length||!target.trainingRoot.every((move,i)=>move===moves[i])))throw Error('Ungültiger Trainingsbeginn.');
+    opening={id:id(),name,color:target.color,children:[],...(target.trainingRoot?{trainingRoot:[...target.trainingRoot]}:{})};next.openings.push(opening);
   }
   if(!opening)throw Error('Die gewählte Eröffnung wurde nicht gefunden.');
   if(opening.color==='b'&&moves.length<2)throw Error('Für eine schwarze Eröffnung muss mindestens ein schwarzer Zug enthalten sein.');

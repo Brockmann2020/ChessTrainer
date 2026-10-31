@@ -1,5 +1,16 @@
 # Versionshinweise
 
+## Unveröffentlicht — Analyse-Vorschau
+
+- Eröffnungsnamen aus dem lokal gespeicherten Lichess-CC0-Datensatz, Importvorschau mit Häufigkeit, Tiefe und Zweiganteil; Gruppen umbenennen und vorhandenen Eröffnungen zuordnen.
+- Stellungsbezogene Übersicht mit eigenen Ergebnissen, Gewinn- und Punktequote, Unsicherheitsintervallen und Repertoireabdeckung einschließlich Zugumstellungen.
+- Gefilterte Lichess-Buchkandidaten mit Mindeststichprobe, Mindestunterschied und konservativer Absicherung gegen Mehrfachvergleiche.
+- Lokale Stockfish-18-lite-Prüfung mit Zeitbudget, Abbruch und Analysecache. Kandidaten bewusst als kurze Trainingsfortsetzung übernehmen und direkt ab der untersuchten Stellung trainieren.
+- Dauerhafte stellungsbezogene Lernhistorie und Priorisierung nach Auftreten, Drillfehlern, Enginebefunden und letzter Übung.
+- Sicherheitsaktualisierung des Testwerkzeugs; separat geprüfte IndexedDB-Persistenz.
+
+Kein neuer Release: Nutzerabnahme steht aus. Engine- und Buchbefunde sind keine garantierten persönlichen Gewinnprognosen. Statistik- und Lerncache sind lokal; der normale Eröffnungsexport enthält diese Zusatzdaten nicht.
+
 ## v0.2.0 — 2026-10-31
 
 - Eröffnungen als unabhängige Kopien mit neuen IDs anlegen, einschließlich des aktuellen Entwurfs.

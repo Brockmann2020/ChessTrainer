@@ -1,0 +1,2 @@
+import {analyzeGames} from './analysis';
+self.onmessage=async event=>{try{const {games,min,depth,share}=event.data;const response=await fetch('/data/openings.json');if(!response.ok)throw Error('Eröffnungsnamen konnten nicht geladen werden.');const catalog=await response.json();self.postMessage({data:analyzeGames(games,catalog,min,depth,share)});}catch(error){self.postMessage({error:(error as Error).message});}};

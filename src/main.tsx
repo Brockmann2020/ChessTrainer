@@ -12,13 +12,15 @@ import { freshGuidance, afterMistake, moreGuidance, freshResults, finishRound, f
 import { MoveTree, moveLabel } from './MoveTree';
 import { Dashboard } from './Dashboard';
 import { GameExplorer } from './GameExplorer';
+import {mergeBatch,type Batch} from './analysis';
+import {recordLearning} from './analysisStorage';
 import { lichessAuth, isBookCallback, cleanBookCallback } from './lichessAuth';
 const callbackUrl=new URL(location.href);
 const returningFromLichess=isBookCallback(callbackUrl);
 if(returningFromLichess){history.replaceState(null,'',cleanBookCallback(callbackUrl));void lichessAuth.complete(callbackUrl);}
 import { includeVariation, type VariationTarget } from './explorer';
 
-type Session = Results & { errors: number; hints: number; roundDone: boolean; guidance: Guidance };
+type Session = Results & { root:string[]; errors: number; hints: number; roundDone: boolean; guidance: Guidance };
 
 function App() {
   const [library, setLibrary] = useState<Library>(emptyLibrary);
@@ -102,6 +104,7 @@ function App() {
 
   function mistake(to:Square,message:string) {
     if(!session)return;
+    void recordLearning(opening!.color,path,'error').catch(()=>setNotice('Lernstatistik konnte nicht gespeichert werden.'));
     void sound.play('wrong');
     const guidance=afterMistake(session.guidance);
     setSession({...session,mistakePaths:[...session.mistakePaths,[...path]],errors:session.errors+1,hints:session.hints+Math.max(0,guidance.level-session.guidance.level),guidance});
@@ -109,6 +112,7 @@ function App() {
   }
   function showHint() {
     if(!session||!isUserTurn||session.roundDone)return;
+    void recordLearning(opening!.color,path,'hint').catch(()=>setNotice('Lernstatistik konnte nicht gespeichert werden.'));
     const guidance=moreGuidance(session.guidance);
     setSession({...session,hints:session.hints+(guidance.level>session.guidance.level?1:0),guidance});
     setNotice(guidance.level===1?'Die markierte Figur ist am Zug.':'Der Pfeil zeigt eine gültige Fortsetzung.');
@@ -119,6 +123,7 @@ function App() {
       if(session && !nextMoves(session.lines.filter(l=>!session.completed.includes(l.id)),path).includes(made.lan)) {
         mistake(to,`${made.san} gehört hier nicht zur Trainingsauswahl. Versuch es noch einmal.`);return;
       }
+      if(session)void recordLearning(opening!.color,path,'correct').catch(()=>setNotice('Lernstatistik konnte nicht gespeichert werden.'));
       void sound.play(moveSound(after,made));setErrorSquare(null);if(session)setSession({...session,guidance:freshGuidance()});
       const next=[...path.slice(0,cursor),made.lan];if(!session&&opening){const updated=structuredClone(opening);addPath(updated,next,undefined,false);if(JSON.stringify(updated)!==JSON.stringify(opening))setDraft(updated);}setPath(next);setCursor(next.length);setSelected(null);setNotice(session?'Richtig.':'Fortsetzung ergänzt. Änderungen speichern, um den Baum zu behalten.');
     } catch {illegalMove();}
@@ -163,7 +168,7 @@ function App() {
     const label=moves.length?(node?.name??moveLabel(moves)):'Alle Varianten';
     const count=treeLines(opening,moves).length;
     if(await request(`„${label}“ löschen?\n${moves.length?'Dieser Zug und alle Fortsetzungen werden entfernt.':'Der gesamte Variantenbaum dieser Eröffnung wird geleert.'}\nBetroffene Trainingsvarianten: ${count}. Änderungen werden erst beim Speichern übernommen.`,'',false,'Zweig löschen')===null)return;
-    const updated=structuredClone(opening);if(!removeBranch(updated,moves))return;
+    const updated=structuredClone(opening);if(!removeBranch(updated,moves))return;if(updated.trainingRoot&&(!nodeAt(updated,updated.trainingRoot)||!treeLines(updated,updated.trainingRoot).some(line=>line.moves.length>updated.trainingRoot!.length)))delete updated.trainingRoot;
     const kept:string[]=[];
     for(const move of path){if(!nodeAt(updated,[...kept,move]))break;kept.push(move);}
     setDraft(updated);setPath(kept);setCursor(Math.min(cursor,kept.length));setSelected(null);setErrorSquare(null);
@@ -195,7 +200,7 @@ function App() {
   }
   function openOpening(chosen:Opening,train=false){
     setOpeningId(chosen.id);setDraft(null);reset();setFlipped(chosen.color==='b');setView('opening');setNotice('');
-    if(train)void start(treeLines(chosen),chosen.color);
+    if(train)void start(treeLines(chosen,chosen.trainingRoot??[]),chosen.color,chosen.trainingRoot??[]);
   }
   useEffect(()=>{
     const key=(event:KeyboardEvent)=>{
@@ -206,9 +211,10 @@ function App() {
     };
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
   },[session,busy,dialog,path.length,view]);
-  async function start(lines:Line[],color=opening?.color) {
-    if(!lines.length)return;if(dirty){setNotice('Speichere zuerst die Änderungen an dieser Eröffnung.');return;}setPath([]);setCursor(0);setSelected(null);
-    setErrorSquare(null);setMenu(null);setSession({...freshResults(lines),errors:0,hints:0,roundDone:false,guidance:freshGuidance()});setFlipped(color==='b');setNotice('Spiele deine Repertoirezüge.');
+  async function start(lines:Line[],color=opening?.color,root:string[]=opening?.trainingRoot??[]) {
+    lines=lines.filter(line=>root.length<line.moves.length&&root.every((m,i)=>line.moves[i]===m));
+    if(!lines.length)return;if(dirty){setNotice('Speichere zuerst die Änderungen an dieser Eröffnung.');return;}setPath([...root]);setCursor(root.length);setSelected(null);
+    setErrorSquare(null);setMenu(null);setSession({...freshResults(lines),root:[...root],errors:0,hints:0,roundDone:false,guidance:freshGuidance()});setFlipped(color==='b');setNotice('Spiele deine Repertoirezüge.');
   }
   async function importFile(file:File) {
     try {
@@ -229,9 +235,9 @@ function App() {
   const backupControls=<><div className="button-row"><button disabled={!!session||dirty} onClick={exportFile}>↓ Export</button><button disabled={!!session} onClick={async()=>{if(await discard())input.current?.click();}}>↑ Import</button></div><input ref={input} hidden type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];if(file)void importFile(file);e.target.value='';}}/></>;
   return <>
     <header className="topbar"><a className="brand" href="/" onClick={e=>{e.preventDefault();void showDashboard();}}>♞ <span>Chess<span className="brand-light">Trainer</span></span></a><div className="topbar-actions"><span className="local"><i/> Lokal · Privat</span><ThemeToggle/></div></header>
-    <main><div className="heading"><div>{view!=='dashboard'?<><button className="back-dashboard" disabled={busy||!!dialog} onClick={showDashboard}>← Alle Eröffnungen</button><div className="opening-heading"><h1>{view==='explorer'?'Deine Partien am Brett':opening?.name??'Neue Eröffnung'}</h1>{view==='opening'&&!session&&opening&&<div className="opening-actions"><button className="opening-action" aria-label="Eröffnung umbenennen" title="Eröffnung umbenennen" disabled={!ready||busy||failed||!!dialog} onClick={renameOpening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m13 6 5 5"/></svg></button><button className="opening-action" aria-label="Eröffnung kopieren" title="Eröffnung kopieren" disabled={!ready||busy||failed||!!dialog} onClick={duplicateOpening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></svg></button><button className="opening-action delete" aria-label="Eröffnung löschen" title="Eröffnung löschen" disabled={!ready||busy||failed||!!dialog} onClick={deleteOpening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>}</div><p className="subheading">{view==='explorer'?'Entdecke häufige Fortsetzungen und ergänze dein Repertoire.':session?'Ein Zug nach dem anderen.':'Entwickle deine Varianten und trainiere deinen Zugbaum.'}</p></>:<><p className="eyebrow">DEIN ZUG. DEIN REPERTOIRE.</p><h1>Aus Varianten wird Routine.</h1><p className="subheading">Deine Eröffnungen. Dein nächster Trainingsschritt.</p></>}</div><span className="version">v0.2.0</span></div>
+    <main><div className="heading"><div>{view!=='dashboard'?<><button className="back-dashboard" disabled={busy||!!dialog} onClick={showDashboard}>← Alle Eröffnungen</button><div className="opening-heading"><h1>{view==='explorer'?'Deine Partien am Brett':opening?.name??'Neue Eröffnung'}</h1>{view==='opening'&&!session&&opening&&<div className="opening-actions"><button className="opening-action" aria-label="Eröffnung umbenennen" title="Eröffnung umbenennen" disabled={!ready||busy||failed||!!dialog} onClick={renameOpening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m13 6 5 5"/></svg></button><button className="opening-action" aria-label="Eröffnung kopieren" title="Eröffnung kopieren" disabled={!ready||busy||failed||!!dialog} onClick={duplicateOpening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></svg></button><button className="opening-action delete" aria-label="Eröffnung löschen" title="Eröffnung löschen" disabled={!ready||busy||failed||!!dialog} onClick={deleteOpening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>}</div><p className="subheading">{view==='explorer'?'Entdecke häufige Fortsetzungen und ergänze dein Repertoire.':session?'Ein Zug nach dem anderen.':'Entwickle deine Varianten und trainiere deinen Zugbaum.'}</p></>:<><p className="eyebrow">DEIN ZUG. DEIN REPERTOIRE.</p><h1>Aus Varianten wird Routine.</h1><p className="subheading">Deine Eröffnungen. Dein nächster Trainingsschritt.</p></>}</div><span className="version">v0.3.0 · Vorschau</span></div>
     <fieldset disabled={!ready || busy || failed || !!dialog} className={view==='opening'?'workspace':'dashboard-workspace'}>
-    {view==='explorer'?<GameExplorer openings={library.openings} onAdd={addExplorerVariation} onOpen={(id,moves)=>{const chosen=library.openings.find(opening=>opening.id===id);if(chosen){openOpening(chosen);setPath(moves);setCursor(moves.length);}}}/>:view==='dashboard'?<><section className="dashboard-explorer-entry"><div><span className="explorer-entry-icon" aria-hidden="true">♙</span><div><h2>Was spielst du wirklich?</h2><p>Deine Chess.com-Partien als persönlicher Eröffnungsbaum.</p></div></div><button className="primary" onClick={()=>setView('explorer')}>Eigene Partien analysieren →</button></section><Dashboard openings={library.openings} onOpen={chosen=>openOpening(chosen)} onTrain={chosen=>openOpening(chosen,true)} onCreate={createOpening} onExamples={async()=>{await commit(exampleLibrary());}}/><section className="dashboard-backup"><div><h2>Deine Sammlung bleibt bei dir.</h2><p>Auf diesem Gerät gespeichert. Sichere deine Eröffnungen regelmäßig.</p></div>{backupControls}</section><p className="dashboard-status" role="status">{!ready?'Lokalen Speicher laden …':busy?'Speichern …':notice}</p></>:<>
+    {view==='explorer'?<GameExplorer openings={library.openings} onTrain={(id,root)=>{const chosen=library.openings.find(o=>o.id===id);if(chosen){openOpening(chosen);void start(treeLines(chosen,root),chosen.color,root);}}} onBatch={async(batches:Batch[])=>{if(!await commit(mergeBatch(library,batches)))throw Error('Import konnte nicht gespeichert werden.');}} onAdd={addExplorerVariation} onOpen={(id,moves)=>{const chosen=library.openings.find(opening=>opening.id===id);if(chosen){openOpening(chosen);setPath(moves);setCursor(moves.length);}}}/>:view==='dashboard'?<><section className="dashboard-explorer-entry"><div><span className="explorer-entry-icon" aria-hidden="true">♙</span><div><h2>Was spielst du wirklich?</h2><p>Deine Chess.com-Partien als persönlicher Eröffnungsbaum.</p></div></div><button className="primary" onClick={()=>setView('explorer')}>Eigene Partien analysieren →</button></section><Dashboard openings={library.openings} onOpen={chosen=>openOpening(chosen)} onTrain={chosen=>openOpening(chosen,true)} onCreate={createOpening} onExamples={async()=>{await commit(exampleLibrary());}}/><section className="dashboard-backup"><div><h2>Deine Sammlung bleibt bei dir.</h2><p>Auf diesem Gerät gespeichert. Sichere deine Eröffnungen regelmäßig.</p></div>{backupControls}</section><p className="dashboard-status" role="status">{!ready?'Lokalen Speicher laden …':busy?'Speichern …':notice}</p></>:<>
       <aside className="library panel"><div className="panel-title"><h2>Eröffnungen</h2><button className="icon" title="Eröffnung erstellen" disabled={!!session} onClick={createOpening}>＋</button></div>
       {!opening?<div className="empty"><span className="empty-knight">♞</span><h3>Deine erste Eröffnung</h3><p>Eine Eröffnung enthält deine Varianten als gemeinsamen Zugbaum.</p><button className="primary" onClick={createOpening}>Eröffnung erstellen</button><button onClick={async()=>{if(await commit(exampleLibrary())){setDraft(null);reset();}}}>Beispiele laden</button></div>:<>
         <label className="label">ERÖFFNUNG<select disabled={!!session} value={opening.id} onChange={async e=>{const value=e.target.value;if(!await discard())return;setOpeningId(value);setDraft(null);reset();}}>{library.openings.map(o=><option key={o.id} value={o.id}>{draft?.id===o.id?draft.name:o.name} · {o.color==='w'?'Weiß':'Schwarz'}</option>)}</select></label>
@@ -250,10 +256,10 @@ function App() {
       <div className="move-list" aria-label="Zugfolge">{san.length===0?<p className="muted small">Die Zugfolge beginnt mit deinem ersten Zug.</p>:san.map((s,i)=><React.Fragment key={i}>{i%2===0&&<span className="move-number">{Math.floor(i/2)+1}.</span>}<button disabled={!!session} onContextMenu={e=>!session&&context(e,path.slice(0,i+1))} className={cursor===i+1?'current-move':''} onClick={()=>{setCursor(i+1);setSelected(null);}}>{s}</button></React.Fragment>)}</div>
       {session ? <><div className="stats"><div><strong>{session.completed.length}/{session.lines.length}</strong><span>Varianten</span></div><div><strong>{session.errors}</strong><span>Fehler</span></div><div><strong>{session.hints}</strong><span>Hinweise</span></div></div>
       {done&&<section className="training-result" aria-label="Trainingsergebnis"><p className="result-label">FEHLERLOS BEARBEITET</p><p className="result-count"><strong>{session.completed.length-session.failed.length}</strong> / {session.lines.length}</p><p>{session.failed.length?`${session.failed.length} ${session.failed.length===1?'Variante mit mindestens einem Fehlzug.':'Varianten mit mindestens einem Fehlzug.'}`:'Alle Varianten ohne Fehlzug. Gut gespielt!'}</p><p className="result-explanation">Hinweise zählen nicht als Fehler.</p></section>}
-      {done&&session.failed.length>0&&<button className="primary" onClick={()=>start(failedLines(session))}>↻ Fehlerhafte Varianten wiederholen ({session.failed.length})</button>}
+      {done&&session.failed.length>0&&<button className="primary" onClick={()=>start(failedLines(session),opening?.color,session.root)}>↻ Fehlerhafte Varianten wiederholen ({session.failed.length})</button>}
       {!session.roundDone&&<button disabled={!isUserTurn||session.guidance.level===2} onClick={showHint}>{session.guidance.level===0?'Hinweis: Figur':session.guidance.level===1?'Hinweis: Zugpfeil':'Zugpfeil eingeblendet'}</button>}
-      {session.roundDone&&!done&&<button className="primary" onClick={()=>{setPath([]);setCursor(0);setSelected(null);setErrorSquare(null);setSession({...session,mistakePaths:[],roundDone:false,guidance:freshGuidance()});setNotice('Nächste Variante.');}}>Nächste Variante →</button>}
-      <button onClick={async()=>{if(!session.roundDone&&!await confirm('Training beenden?'))return;reset();setNotice('Zurück im Editor.');}}>{done?'Zurück zum Editor':'Training beenden'}</button>{done&&<button className="text-button" onClick={showDashboard}>Alle Eröffnungen</button>}</> : <><button className="primary" disabled={!dirty} onClick={saveOpening}>{dirty?'Änderungen speichern':'Alles gespeichert'}</button><button disabled={!dirty} onClick={revertChanges}>Änderungen verwerfen</button><button disabled={!opening||dirty||!cursor||!treeLines(opening,path.slice(0,cursor)).length} onClick={()=>opening&&start(treeLines(opening,path.slice(0,cursor)))}>▷ Ab hier trainieren</button><button className="text-button" disabled={!opening} onClick={()=>branch(path.slice(0,cursor))}>＋ Neue Subvariante ab hier</button></>}
+      {session.roundDone&&!done&&<button className="primary" onClick={()=>{setPath([...session.root]);setCursor(session.root.length);setSelected(null);setErrorSquare(null);setSession({...session,mistakePaths:[],roundDone:false,guidance:freshGuidance()});setNotice('Nächste Variante.');}}>Nächste Variante →</button>}
+      <button onClick={async()=>{if(!session.roundDone&&!await confirm('Training beenden?'))return;reset();setNotice('Zurück im Editor.');}}>{done?'Zurück zum Editor':'Training beenden'}</button>{done&&<button className="text-button" onClick={showDashboard}>Alle Eröffnungen</button>}</> : <><button className="primary" disabled={!dirty} onClick={saveOpening}>{dirty?'Änderungen speichern':'Alles gespeichert'}</button><button disabled={!dirty} onClick={revertChanges}>Änderungen verwerfen</button><button disabled={!opening||dirty||!cursor||!treeLines(opening,path.slice(0,cursor)).length} onClick={()=>opening&&start(treeLines(opening,path.slice(0,cursor)),opening.color,path.slice(0,cursor))}>▷ Ab hier trainieren</button><button className="text-button" disabled={!opening} onClick={()=>branch(path.slice(0,cursor))}>＋ Neue Subvariante ab hier</button></>}
       <div className="feedback" role="status" aria-live="polite">{!ready?'Lokalen Speicher laden …':busy?'Speichern …':notice||'Bereit für deinen nächsten Zug.'}</div>
       </section>
     </>}

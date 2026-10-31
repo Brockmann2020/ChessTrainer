@@ -1,0 +1,9 @@
+Stockfish.js 18.0.8, Stockfish 18 lite single-threaded WASM.
+Author: Nathan Rugg and Stockfish contributors.
+Source: https://github.com/nmrugg/stockfish.js/tree/93c994592dcf3b4b21052ab925e9b534df9c0918
+Package: https://www.npmjs.com/package/stockfish/v/18.0.8
+License: GNU GPL version 3. See COPYING.txt.
+Only the lite single-threaded JS/WASM engine is served, on explicit request.
+The corresponding source is available from the package's upstream source repository;
+retain source and license obligations when redistributing the engine. The license of
+ChessTrainer itself remains undecided; commercial distribution needs a separate review.
