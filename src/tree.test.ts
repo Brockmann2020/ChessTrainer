@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPath, removeBranch, nodeAt, treeLines, validateLibrary, type Opening } from './tree';
+import { addPath, copyOpening, removeBranch, nodeAt, treeLines, validateLibrary, type Opening } from './tree';
 const opening=():Opening=>({id:'o',name:'Italienisch',color:'w',children:[]});
 describe('Gespeicherter Variantenbaum',()=>{
   it('teilt gemeinsame Zuganfänge und erhält beide Fortsetzungen',()=>{
@@ -43,4 +43,15 @@ describe('Zweige löschen',()=>{
     expect(removeBranch(o,['d2d4'])).toBe(false);expect(o).toEqual(before);
     removeBranch(o,[]);expect(o.children).toEqual([]);expect(o.name).toBe(before.name);expect(treeLines(o)).toEqual([]);
   });
+});
+
+
+it('kopiert einen vollständigen Baum mit unabhängigen IDs und Daten',()=>{
+  const original=opening();addPath(original,['e2e4'],'Kurz');addPath(original,['e2e4','e7e5','g1f3'],'Lang');
+  const before=structuredClone(original),copy=copyOpening(original,'Testkopie');
+  const library=validateLibrary({version:2,openings:[original,copy]});expect(library.openings).toHaveLength(2);
+  expect(treeLines(copy).map(l=>l.moves)).toEqual(treeLines(original).map(l=>l.moves));
+  expect(copy.color).toBe(original.color);expect(copy.children[0].terminal).toBe(true);
+  copy.children[0].name='Geändert';copy.children[0].children=[];
+  expect(original).toEqual(before);expect(copy.id).not.toBe(original.id);
 });

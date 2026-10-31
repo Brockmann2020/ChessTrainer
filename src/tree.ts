@@ -6,6 +6,11 @@ export type Opening = { id: string; name: string; color: Color; children: MoveNo
 export type Library = { version: 2; openings: Opening[] };
 export const emptyLibrary = (): Library => ({version:2,openings:[]});
 
+export function copyOpening(source:Opening,name:string):Opening {
+  function copyNodes(nodes:MoveNode[]):MoveNode[]{return nodes.map(node=>({...node,id:id(),children:copyNodes(node.children)}));}
+  return {...source,id:id(),name,children:copyNodes(source.children)};
+}
+
 /** Merge a path without duplicating its common prefix or replacing other branches. */
 export function addPath(opening: Opening, moves: string[], name?: string, terminal = true) {
   position(moves);

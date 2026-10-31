@@ -1,5 +1,13 @@
 # Versionshinweise
 
+## v0.2.0 — 2026-10-31
+
+- Eröffnungen als unabhängige Kopien mit neuen IDs anlegen, einschließlich des aktuellen Entwurfs.
+- Dashboard: ganze Kachel öffnet den Editor, Hover-Effekt und Tastaturfokus; separater Trainingsbutton bleibt erhalten.
+- Laufendes Figurenziehen mit Rechtsklick abbrechen, ohne Zug, Markierung oder Trainingsfehler.
+
+Build/Typprüfung und 55 Tests erfolgreich. Neue Statistik- und Analysefunktionen sind noch nicht Bestandteil dieser Version.
+
 ## v0.1.0 — 2026-10-31
 
 Erste privat nutzbare lokale Version des Eröffnungstrainers.

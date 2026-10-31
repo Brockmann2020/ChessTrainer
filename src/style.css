@@ -21,3 +21,16 @@
 [data-theme=dark] .opening-actions .opening-action{color:var(--muted);background:transparent}[data-theme=dark] .opening-actions .delete{color:#e3a993}.opening-actions .opening-action:hover:not(:disabled){background:#e9eee4}[data-theme=dark] .opening-actions .opening-action:hover:not(:disabled){background:var(--hover)}[data-theme=dark] .danger-confirm{background:#b45342;border-color:#b45342;color:#fff}[data-theme=dark] .danger-confirm:hover:not(:disabled){background:#c36553}
 
 .square.user-marked::after{content:"";position:absolute;inset:0;background:#d84c45;opacity:.55;pointer-events:none;z-index:0}.annotation-arrows{overflow:visible}
+
+/* A native title button covers the card; training stays a separate sibling action. */
+.opening-card:has(.opening-card-open){position:relative;transition:border-color .15s,box-shadow .15s,transform .15s}
+.opening-card .opening-card-open{padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;overflow-wrap:anywhere}
+.opening-card .opening-card-open:hover:not(:disabled){background:transparent}
+.opening-card-open::after{content:"";position:absolute;inset:0;border-radius:12px;z-index:1;cursor:pointer}
+.opening-card .opening-card-open:focus-visible{outline:none}
+.opening-card-open:focus-visible::after{outline:3px solid #d49239;outline-offset:3px}
+.opening-card:has(.opening-card-open):hover{border-color:#8ba176;box-shadow:0 7px 20px #293c2314;transform:translateY(-2px)}
+.opening-card-actions{position:relative;z-index:2}
+[data-theme=dark] .opening-card:has(.opening-card-open):hover{border-color:#9bb77c;box-shadow:0 7px 20px #0003}
+[data-theme=dark] .opening-card-open:focus-visible::after{outline-color:#e2b767}
+@media(prefers-reduced-motion:reduce){.opening-card:has(.opening-card-open){transition:none}.opening-card:has(.opening-card-open):hover{transform:none}}
