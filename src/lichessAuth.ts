@@ -1,4 +1,5 @@
 import { position } from './tree';
+import { Capacitor } from '@capacitor/core';
 import { type GameFilters } from './explorer';
 export type ExplorerResume={path:string[];cursor:number;filters:GameFilters};
 type PendingLogin={state:string;verifier:string;redirect:string;createdAt:number;resume:ExplorerResume};
@@ -28,6 +29,10 @@ export class LichessAuth{
   takeResume(){const resume=this.resume;this.resume=null;return resume;}
   disconnect(error=''){this.accessToken=null;this.expiresAt=0;this.update({connected:false,pending:false,error});}
   async authorize(origin:string,resume:ExplorerResume){
+    if(Capacitor.isNativePlatform()){
+      this.update({connected:false,pending:false,error:'Die Lichess-Buchverbindung ist in der Android-Testversion noch nicht verfügbar. Bitte dafür den Trainer im Desktop-Browser verwenden.'});
+      return null;
+    }
     this.update({...this.status,pending:true,error:''});
     try{
       const root=new URL(origin);if(root.protocol!=='https:'&&!(root.protocol==='http:'&&['127.0.0.1','localhost'].includes(root.hostname)))throw Error('Lichess-Verbindung benötigt HTTPS oder localhost.');

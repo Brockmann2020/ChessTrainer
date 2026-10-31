@@ -98,6 +98,8 @@ Reproduzierbare Assets: `npm.cmd run prepare:data` baut den Namenskatalog aus de
 
 ## Prüfen
 
+Android-Testversion und wiederholbarer APK-Build: [ANDROID.md](ANDROID.md). `npm run android:apk` baut eine eigenständig nutzbare Demo-App; GitHub Actions baut künftig bei Releases mit enthaltenem Android-Workflow automatisch eine APK.
+
 Brettmarkierungen in Editor, Explorer und Training: Rechtsklick markiert ein Feld rot; Ziehen mit der rechten Maustaste setzt einen Pfeil. Erneutes Zeichnen derselben Markierung entfernt sie. Springer-Pfeile und entsprechende Trainingshinweise verlaufen rechtwinklig, mit der längeren Strecke zuerst. Linksklick oder Stellungswechsel löschen eigene Markierungen; sie werden nicht gespeichert.
 
 Varianten entfernen: Rechtsklick oder ⋮ am Baumknoten bzw. Rechtsklick in der Zugliste → „Ab diesem Zug löschen“. Nach Bestätigung werden der gewählte Zug und seine Fortsetzungen im Entwurf entfernt. „Änderungen speichern“ übernimmt das Ergebnis, „Änderungen verwerfen“ stellt den gespeicherten Baum wieder her. Das Kontextmenü der Anfangsstellung kann den ganzen Variantenbaum leeren.

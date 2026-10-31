@@ -14,6 +14,7 @@ import { Dashboard } from './Dashboard';
 import { GameExplorer } from './GameExplorer';
 import {mergeBatch,type Batch} from './analysis';
 import {recordLearning} from './analysisStorage';
+import { exportBackup } from './exportBackup';
 import { lichessAuth, isBookCallback, cleanBookCallback } from './lichessAuth';
 const callbackUrl=new URL(location.href);
 const returningFromLichess=isBookCallback(callbackUrl);
@@ -224,8 +225,9 @@ function App() {
       if(await commit(value)){setOpeningId('');setDraft(null);reset();}
     }catch(error){setNotice(`Import abgebrochen: ${error instanceof Error?error.message:'Ungültige Datei.'}`);}
   }
-  function exportFile() {
-    const url=URL.createObjectURL(new Blob([JSON.stringify(library,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='chess-trainer-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  async function exportFile() {
+    try { await exportBackup(library); }
+    catch { setNotice('Sicherung wurde nicht geteilt oder konnte nicht exportiert werden.'); }
   }
   async function addExplorerVariation(moves:string[],target:VariationTarget,label:string){
     const result=includeVariation(library,moves,target,label);

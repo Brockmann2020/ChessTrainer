@@ -1,1 +1,39 @@
-{"name":"chess-trainer","private":true,"version":"0.3.0-dev.1","type":"module","scripts":{"dev":"vite --host 127.0.0.1 --port 5173 --strictPort","build":"tsc --noEmit && vite build","test":"vitest run","prepare:data":"node scripts/build-opening-catalog.mjs","prepare:engine":"node scripts/prepare-engine.mjs"},"dependencies":{"chess.js":"^1.4.0","idb":"^8.0.3","react":"^19.2.0","react-dom":"^19.2.0","stockfish":"18.0.8"},"devDependencies":{"@types/react":"^19.2.2","@types/react-dom":"^19.2.2","@vitejs/plugin-react":"^5.0.4","fake-indexeddb":"6.2.7","typescript":"~5.9.3","vite":"^7.1.12","vitest":"5.0.5"}}
+{
+  "name": "chess-trainer",
+  "private": true,
+  "version": "0.3.0-dev.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "prepare:data": "node scripts/build-opening-catalog.mjs",
+    "prepare:engine": "node scripts/prepare-engine.mjs",
+    "android:apk": "node scripts/build-android.mjs",
+    "android:sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/share": "8.0.3",
+    "chess.js": "^1.4.0",
+    "idb": "^8.0.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "stockfish": "18.0.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^5.0.4",
+    "fake-indexeddb": "6.2.7",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.12",
+    "vitest": "5.0.5"
+  },
+  "overrides": {
+    "glob": "^14.0.2"
+  }
+}
