@@ -1,6 +1,6 @@
 # Versionshinweise
 
-## Unveröffentlicht — Analyse-Vorschau
+## v0.3.0 — 2026-10-31
 
 - Eröffnungsnamen aus dem lokal gespeicherten Lichess-CC0-Datensatz, Importvorschau mit Häufigkeit, Tiefe und Zweiganteil; Gruppen umbenennen und vorhandenen Eröffnungen zuordnen.
 - Stellungsbezogene Übersicht mit eigenen Ergebnissen, Gewinn- und Punktequote, Unsicherheitsintervallen und Repertoireabdeckung einschließlich Zugumstellungen.
@@ -8,8 +8,10 @@
 - Lokale Stockfish-18-lite-Prüfung mit Zeitbudget, Abbruch und Analysecache. Kandidaten bewusst als kurze Trainingsfortsetzung übernehmen und direkt ab der untersuchten Stellung trainieren.
 - Dauerhafte stellungsbezogene Lernhistorie und Priorisierung nach Auftreten, Drillfehlern, Enginebefunden und letzter Übung.
 - Sicherheitsaktualisierung des Testwerkzeugs; separat geprüfte IndexedDB-Persistenz.
+- Eigenständige Android-Demo mit gebündelter Website, nativem Sicherungsexport und gleichbleibender Testsignatur für Updates.
+- Wiederholbarer APK-Build mit `npm run android:apk`; GitHub Actions prüft und baut bei Releases automatisch APK und SHA-256-Prüfsumme als Release-Anhang.
 
-Kein neuer Release: Nutzerabnahme steht aus. Engine- und Buchbefunde sind keine garantierten persönlichen Gewinnprognosen. Statistik- und Lerncache sind lokal; der normale Eröffnungsexport enthält diese Zusatzdaten nicht.
+Vom Nutzer zum Release freigegeben. Build/Typprüfung und 71 Tests erfolgreich; Android-Demo-Build, Signatur und Prüfsumme geprüft. Echte Android-Gerätetests stehen aus. Die Lichess-OAuth-Buchverbindung ist in der APK zunächst deaktiviert, im Desktop-Browser verfügbar. Engine- und Buchbefunde sind keine garantierten persönlichen Gewinnprognosen. Statistik- und Lerncache sind lokal; der normale Eröffnungsexport enthält diese Zusatzdaten nicht. Browser und Android-App speichern unabhängig voneinander. Die APK bleibt ein privater Test-Build mit öffentlichem Demo-Schlüssel; Produktionssignatur und Projektlizenz sind weiterhin offen.
 
 ## v0.2.0 — 2026-10-31
 
